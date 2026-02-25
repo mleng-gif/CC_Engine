@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COVERED CALL ENGINE — LIVE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Source+Sans+3:wght@300;400;600&family=JetBrains+Mono:wght@300;400;500&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #1a1710;
+  --ink-2: #2e2a22;
+  --ink-3: #4a4540;
+  --ink-4: #7a756d;
+  --paper: #f5f0e8;
+  --paper-2: #ede8dc;
+  --paper-3: #e3ddd0;
+  --rule: #c8c0b0;
+  --rule-light: #ddd8cc;
+  --accent-gold: #b8960c;
+  --accent-amber: #c4750a;
+  --accent-sage: #4a7a4a;
+  --accent-rust: #8b3a2a;
+  --accent-slate: #3a5a7a;
+  --p1: #2a4a6a;
+  --p2: #5a3a2a;
+  --p3: #2a5a3a;
+  --p4: #4a2a5a;
+  --high-iv: #7a2a1a;
+  --mid-iv: #8a6010;
+  --low-iv: #2a5a2a;
+  font-size: 13px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Source Sans 3', sans-serif;
+  font-weight: 300;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.5;
+}
+
+/* ── KEYFRAMES ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes slideRight {
+  from { transform: scaleX(0); transform-origin: left; }
+  to   { transform: scaleX(1); transform-origin: left; }
+}
+@keyframes tickerScroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+@keyframes rowReveal {
+  from { opacity: 0; transform: translateX(-10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.35; }
+}
+@keyframes ivGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(122,42,26,0); }
+  50%       { box-shadow: 0 0 0 4px rgba(122,42,26,0.18); }
+}
+@keyframes borderDraw {
+  from { width: 0; }
+  to   { width: 100%; }
+}
+@keyframes floatUp {
+  0%   { opacity:0; transform: translateY(8px) scale(0.97); }
+  100% { opacity:1; transform: translateY(0) scale(1); }
+}
+@keyframes strikeReveal {
+  0%   { opacity:0; letter-spacing: -0.06em; }
+  100% { opacity:1; letter-spacing: 0.04em; }
+}
+@keyframes vixPulse {
+  0%, 100% { opacity:1; transform: scale(1); }
+  50%       { opacity:0.7; transform: scale(1.04); }
+}
+@keyframes liveDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%       { transform: scale(1.5); opacity: 0.5; }
+}
+@keyframes shimmer {
+  0%   { background-position: -400% center; }
+  100% { background-position: 400% center; }
+}
+@keyframes countUp {
+  from { opacity:0; transform: translateY(6px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+@keyframes scanLine {
+  0%   { top: -2px; }
+  100% { top: 100%; }
+}
+
+/* ── MASTHEAD ── */
+.masthead {
+  border-bottom: 2px solid var(--ink);
+  padding: 18px 24px 14px;
+  animation: fadeUp 0.5s ease both;
+  position: relative;
+  overflow: hidden;
+}
+.masthead::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  right: 0;
+  width: 180px;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(26,23,16,0.015) 3px,
+    rgba(26,23,16,0.015) 4px
+  );
+  pointer-events: none;
+}
+.masthead-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+.masthead-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 4px;
+}
+.masthead-title {
+  font-family: 'IM Fell English', serif;
+  font-size: 2.7rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: var(--ink);
+  position: relative;
+  display: inline-block;
+}
+.masthead-title::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  height: 1.5px;
+  background: var(--ink);
+  animation: borderDraw 0.9s ease 0.4s both;
+}
+.masthead-sub {
+  font-family: 'Crimson Pro', serif;
+  font-style: italic;
+  font-size: 0.87rem;
+  color: var(--ink-3);
+  margin-top: 8px;
+  letter-spacing: 0.01em;
+}
+.masthead-meta {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  animation: fadeIn 0.5s ease 0.3s both;
+}
+.masthead-date {
+  font-family: 'Crimson Pro', serif;
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.masthead-context {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+}
+.vix-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  color: var(--accent-rust);
+  background: rgba(139,58,42,0.08);
+  border: 1px solid rgba(139,58,42,0.25);
+  padding: 3px 8px;
+  border-radius: 2px;
+  animation: vixPulse 3.5s ease-in-out infinite;
+  margin-left: auto;
+}
+.vix-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--accent-rust);
+  animation: liveDot 1.6s ease-in-out infinite;
+}
+
+/* ── EARNINGS BANNER ── */
+.earnings-banner {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  overflow: hidden;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  animation: fadeIn 0.4s ease 0.2s both;
+  position: relative;
+}
+.earn-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-amber);
+  font-weight: 500;
+  padding: 0 14px;
+  border-right: 1px solid rgba(255,255,255,0.15);
+  flex-shrink: 0;
+  height: 100%;
+}
+.live-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent-amber);
+  animation: liveDot 1s ease-in-out infinite;
+}
+.banner-scroll { overflow: hidden; flex: 1; }
+.banner-inner {
+  display: inline-block;
+  white-space: nowrap;
+  animation: tickerScroll 35s linear infinite;
+}
+
+/* ── TICKER BAR ── */
+.ticker-wrap {
+  border-bottom: 1px solid var(--rule);
+  overflow: hidden;
+  background: var(--paper-2);
+  height: 28px;
+  display: flex;
+  align-items: center;
+}
+.ticker-track {
+  display: flex;
+  animation: tickerScroll 60s linear infinite;
+  white-space: nowrap;
+}
+.tick-item {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.05em;
+  padding: 0 14px;
+  border-right: 1px solid var(--rule-light);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+}
+.tick-sym   { font-weight: 500; color: var(--ink-2); }
+.tick-price { color: var(--ink-3); }
+.tick-up    { color: var(--accent-sage); }
+.tick-dn    { color: var(--accent-rust); }
+
+/* ── PILLAR STRIP ── */
+.pillar-strip {
+  display: flex;
+  border-bottom: 1px solid var(--rule);
+  animation: fadeUp 0.4s ease 0.25s both;
+}
+.pillar-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 22px;
+  border-right: 1px solid var(--rule-light);
+  cursor: default;
+  transition: background 0.15s;
+}
+.pillar-badge:hover { background: var(--paper-2); }
+.pillar-dot {
+  width: 8px; height: 8px;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+.pillar-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.pillar-count {
+  font-family: 'Crimson Pro', serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-left: 2px;
+}
+
+/* ── SUMMARY GRID ── */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-bottom: 2px solid var(--ink);
+}
+.summary-card {
+  padding: 14px 20px;
+  border-right: 1px solid var(--rule);
+  animation: floatUp 0.5s ease both;
+  position: relative;
+  overflow: hidden;
+}
+.summary-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0;
+  height: 2px;
+  width: 0;
+  background: currentColor;
+  opacity: 0.35;
+  animation: borderDraw 0.7s ease 0.9s both;
+}
+.sc-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.52rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+  display: block;
+  margin-bottom: 5px;
+}
+.sc-value {
+  font-family: 'Crimson Pro', serif;
+  font-size: 2.1rem;
+  font-weight: 500;
+  line-height: 1;
+  animation: countUp 0.5s ease 0.7s both;
+}
+.sc-sub {
+  font-size: 0.62rem;
+  color: var(--ink-4);
+  margin-top: 4px;
+}
+
+/* ── CONTROLS ── */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper-2);
+  flex-wrap: wrap;
+  animation: fadeIn 0.4s ease 0.5s both;
+}
+.controls-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+.filter-btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: none;
+  border: 1px solid var(--rule);
+  color: var(--ink-3);
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  border-radius: 1px;
+}
+.filter-btn:hover { background: var(--paper-3); border-color: var(--ink-3); }
+.filter-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.filter-sep { width: 1px; height: 18px; background: var(--rule); margin: 0 3px; }
+.search-input {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.05em;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  padding: 4px 10px;
+  width: 130px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.search-input:focus { border-color: var(--ink-3); }
+.search-input::placeholder { color: var(--ink-4); }
+
+/* ── TABLE ── */
+.table-wrap { overflow-x: auto; border-bottom: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+
+thead th {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.52rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper-2);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.12s;
+  position: sticky;
+  top: 0;
+}
+thead th:hover  { color: var(--ink); }
+thead th.sorted { color: var(--ink); }
+
+tbody tr {
+  border-bottom: 1px solid var(--rule-light);
+  animation: rowReveal 0.3s ease both;
+  transition: background 0.1s;
+}
+tbody tr:hover { background: var(--paper-2); }
+tbody tr.active-pos {
+  background: rgba(42,90,58,0.04);
+  border-left: 3px solid var(--p3);
+}
+tbody tr.active-pos:hover { background: rgba(42,90,58,0.08); }
+
+td { padding: 8px 12px; vertical-align: middle; white-space: nowrap; }
+
+/* Symbol cell */
+.sym-cell { display: flex; align-items: center; gap: 7px; }
+.sym-dot { width: 5px; height: 5px; border-radius: 1px; flex-shrink: 0; }
+.sym-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+}
+.sym-full {
+  font-family: 'Source Sans 3', sans-serif;
+  font-size: 0.6rem;
+  color: var(--ink-4);
+  display: block;
+  margin-top: 1px;
+}
+.price-cell {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  color: var(--ink-2);
+}
+
+/* IV bar */
+.iv-wrap { display: flex; align-items: center; gap: 7px; }
+.iv-bar-bg {
+  width: 52px; height: 3px;
+  background: var(--rule-light);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.iv-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transform-origin: left;
+  animation: slideRight 0.6s ease both;
+}
+.iv-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.64rem;
+  color: var(--ink-3);
+  width: 30px;
+}
+
+/* IVR badge */
+.ivr-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.56rem;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-weight: 500;
+}
+.ivr-high {
+  background: rgba(122,42,26,0.1);
+  color: var(--high-iv);
+  border: 1px solid rgba(122,42,26,0.28);
+  animation: ivGlow 2.5s ease-in-out infinite;
+}
+.ivr-mid {
+  background: rgba(138,96,16,0.1);
+  color: var(--mid-iv);
+  border: 1px solid rgba(138,96,16,0.28);
+}
+.ivr-low {
+  background: rgba(42,90,42,0.08);
+  color: var(--low-iv);
+  border: 1px solid rgba(42,90,42,0.25);
+}
+
+/* ── STRIKE RECOMMENDATION CELL ── */
+.strike-rec { display: flex; flex-direction: column; gap: 3px; min-width: 150px; }
+.strike-primary { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.strike-price-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+  animation: strikeReveal 0.45s ease both;
+}
+.strike-exp {
+  font-family: 'Crimson Pro', serif;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--ink-3);
+}
+.strike-otm {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.54rem;
+  color: var(--accent-sage);
+  background: rgba(74,122,74,0.1);
+  padding: 1px 5px;
+  border-radius: 2px;
+  border: 1px solid rgba(74,122,74,0.2);
+}
+.strike-dte {
+  font-family: 'Source Sans 3', sans-serif;
+  font-size: 0.58rem;
+  color: var(--ink-4);
+}
+.strike-alt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--ink-4);
+}
+
+/* tags */
+.active-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.07em;
+  background: var(--p3);
+  color: var(--paper);
+  padding: 1px 5px;
+  border-radius: 1px;
+}
+.roll-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.5rem;
+  background: rgba(196,117,10,0.14);
+  color: var(--accent-amber);
+  border: 1px solid rgba(196,117,10,0.3);
+  padding: 1px 5px;
+  border-radius: 1px;
+  animation: pulse 2s ease-in-out infinite;
+}
+.earn-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.5rem;
+  background: rgba(139,58,42,0.12);
+  color: var(--accent-rust);
+  border: 1px solid rgba(139,58,42,0.28);
+  padding: 1px 5px;
+  border-radius: 1px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* Premium / yield / conv */
+.prem-cell {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--accent-sage);
+}
+.yield-cell {
+  font-family: 'Crimson Pro', serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.note-cell {
+  font-family: 'Crimson Pro', serif;
+  font-style: italic;
+  font-size: 0.73rem;
+  color: var(--ink-3);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.conv-dots { display: flex; gap: 3px; }
+.c-dot { width: 7px; height: 7px; border-radius: 50%; transition: transform 0.1s; }
+.c-dot.filled { background: var(--ink-2); }
+.c-dot.empty  { background: var(--rule-light); }
+tbody tr:hover .c-dot.filled { transform: scale(1.2); }
+
+.star-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.88rem;
+  color: var(--rule);
+  transition: all 0.13s;
+  padding: 0 2px;
+}
+.star-btn:hover { color: var(--accent-amber); }
+.star-btn.starred { color: var(--accent-amber); transform: scale(1.15); }
+
+.row-hidden { display: none !important; }
+
+/* ── POSITIONS ── */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px 9px;
+  border-bottom: 1px solid var(--rule);
+}
+.section-title {
+  font-family: 'IM Fell English', serif;
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+.section-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.54rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+  border: 1px solid var(--rule);
+  padding: 2px 8px;
+}
+
+.pos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 2px solid var(--ink);
+}
+.pos-card {
+  border-right: 1px solid var(--rule);
+  padding: 16px 22px;
+  animation: floatUp 0.45s ease both;
+  transition: background 0.15s;
+}
+.pos-card:hover { background: var(--paper-2); }
+.pos-ticker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.05rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 4px;
+}
+.pos-subtitle {
+  font-family: 'Crimson Pro', serif;
+  font-style: italic;
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  margin-bottom: 10px;
+}
+.pos-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 16px;
+}
+.pos-field { display: flex; flex-direction: column; gap: 1px; }
+.pos-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+.pos-val {
+  font-family: 'Crimson Pro', serif;
+  font-size: 0.97rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.pos-itm { color: var(--accent-rust) !important; }
+.pos-otm { color: var(--accent-sage) !important; }
+.roll-alert {
+  margin-top: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.05em;
+  color: var(--accent-amber);
+  background: rgba(196,117,10,0.07);
+  border: 1px solid rgba(196,117,10,0.2);
+  padding: 5px 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  line-height: 1.5;
+  animation: pulse 2.5s ease-in-out infinite;
+}
+.roll-alert .live-dot {
+  margin-top: 2px;
+  flex-shrink: 0;
+  background: var(--accent-amber);
+}
+
+/* ── MARKET CONTEXT ── */
+.ctx-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--rule);
+}
+.ctx-panel {
+  border-right: 1px solid var(--rule-light);
+  padding: 12px 18px;
+  animation: fadeUp 0.4s ease both;
+}
+.ctx-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.52rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+  margin-bottom: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--rule-light);
+}
+.ctx-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.ctx-k {
+  font-family: 'Source Sans 3', sans-serif;
+  font-size: 0.65rem;
+  color: var(--ink-3);
+}
+.ctx-v {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.ctx-v.up   { color: var(--accent-sage); }
+.ctx-v.down { color: var(--accent-rust); }
+.ctx-note {
+  margin-top: 7px;
+  font-family: 'Crimson Pro', serif;
+  font-style: italic;
+  font-size: 0.74rem;
+  color: var(--ink-3);
+  line-height: 1.45;
+  padding-top: 6px;
+  border-top: 1px solid var(--rule-light);
+}
+
+/* ── FOOTNOTE ── */
+.footnote {
+  padding: 10px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  animation: fadeIn 0.4s ease 1.5s both;
+}
+.fn-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.52rem;
+  letter-spacing: 0.07em;
+  color: var(--ink-4);
+  line-height: 1.7;
+}
+.fn-actions { display: flex; gap: 8px; }
+.fn-btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: none;
+  border: 1px solid var(--rule);
+  color: var(--ink-3);
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.13s;
+}
+.fn-btn:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+/* Stagger delays */
+tbody tr:nth-child(1)  { animation-delay: 0.04s; }
+tbody tr:nth-child(2)  { animation-delay: 0.07s; }
+tbody tr:nth-child(3)  { animation-delay: 0.10s; }
+tbody tr:nth-child(4)  { animation-delay: 0.13s; }
+tbody tr:nth-child(5)  { animation-delay: 0.16s; }
+tbody tr:nth-child(6)  { animation-delay: 0.19s; }
+tbody tr:nth-child(7)  { animation-delay: 0.22s; }
+tbody tr:nth-child(8)  { animation-delay: 0.25s; }
+tbody tr:nth-child(9)  { animation-delay: 0.28s; }
+tbody tr:nth-child(10) { animation-delay: 0.31s; }
+tbody tr:nth-child(11) { animation-delay: 0.34s; }
+tbody tr:nth-child(12) { animation-delay: 0.37s; }
+tbody tr:nth-child(13) { animation-delay: 0.40s; }
+tbody tr:nth-child(14) { animation-delay: 0.43s; }
+tbody tr:nth-child(15) { animation-delay: 0.46s; }
+tbody tr:nth-child(16) { animation-delay: 0.49s; }
+tbody tr:nth-child(17) { animation-delay: 0.52s; }
+tbody tr:nth-child(18) { animation-delay: 0.55s; }
+tbody tr:nth-child(n+19) { animation-delay: 0.58s; }
+.summary-card:nth-child(1) { animation-delay: 0.55s; }
+.summary-card:nth-child(2) { animation-delay: 0.65s; }
+.summary-card:nth-child(3) { animation-delay: 0.75s; }
+.summary-card:nth-child(4) { animation-delay: 0.85s; }
+.summary-card:nth-child(5) { animation-delay: 0.95s; }
+.pos-card:nth-child(1)     { animation-delay: 0.1s; }
+.pos-card:nth-child(2)     { animation-delay: 0.2s; }
+.pos-card:nth-child(3)     { animation-delay: 0.3s; }
+.ctx-panel:nth-child(1)    { animation-delay: 0.1s; }
+.ctx-panel:nth-child(2)    { animation-delay: 0.2s; }
+.ctx-panel:nth-child(3)    { animation-delay: 0.3s; }
+.ctx-panel:nth-child(4)    { animation-delay: 0.4s; }
+
+
+/* ── Live Fetch Status ──────────────────────────────────────────────────── */
+.fetch-status {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 400;
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  white-space: nowrap;
+  transition: all 0.3s ease;
+}
+.fetch-loading { color: var(--ink-4); border-color: var(--rule-light); background: var(--paper-2); }
+.fetch-ok      { color: var(--accent-sage); border-color: #4a7a4a44; background: #4a7a4a08; }
+.fetch-error   { color: var(--accent-rust); border-color: #8b3a2a44; background: #8b3a2a08; }
+
+/* ── Price change % inline ──────────────────────────────────────────────── */
+.price-chg {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  font-weight: 400;
+  margin-top: 1px;
+  letter-spacing: 0;
+}
+.chg-up { color: var(--accent-sage); }
+.chg-dn { color: var(--accent-rust); }
+
+@media print {
+  .controls, .fn-actions, .ticker-wrap, .earnings-banner { display: none; }
+  body { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<!-- MASTHEAD -->
+<div class="masthead">
+  <div class="masthead-top">
+    <div>
+      <div class="masthead-eyebrow">Issue No. 14 — Weekly Edition — Barista FI Flywheel</div>
+      <div class="masthead-title">Covered Call Engine</div>
+      <div class="masthead-sub">Systematic premium generation · 4-pillar framework · Options income · Target: $30K/yr · Updated Feb 25, 2026</div>
+    </div>
+    <div class="masthead-meta">
+      <div class="masthead-date">Wednesday, February 25, 2026</div>
+      <div class="masthead-context">35 tickers · 4 pillars · Apr 17 primary cycle · 51 DTE</div>
+      <div class="vix-badge"><span class="vix-dot"></span>VIX 21.09 — ELEVATED · Favorable premium environment</div>
+    </div>
+  </div>
+</div>
+
+<!-- EARNINGS BANNER -->
+<div class="earnings-banner">
+  <div class="earn-label"><span class="live-dot"></span>ALERT</div>
+  <div class="banner-scroll">
+    <div class="banner-inner" id="bannerInner">
+      ◆ NVDA Q4 FY2026 EARNINGS TONIGHT — consensus $1.53 EPS / $65.7B Rev (+67% YoY) · Hold existing $200/$205 calls · Do NOT open new calls until Thu open ·&nbsp;&nbsp;·&nbsp;&nbsp;
+      ◆ UUUU EARNINGS FEB 27 — $23 calls are ITM at $24.31 · Roll $23→$25 Apr 17 post-earnings if price holds ·&nbsp;&nbsp;·&nbsp;&nbsp;
+      ◆ AMD +9.2% today on Meta AI deal — elevated IV, best CC entry window in months ·&nbsp;&nbsp;·&nbsp;&nbsp;
+      ◆ U₃O₈ spot $88/lb +30.7% YoY · nuclear renaissance intact · OKLO +1.3% · CCJ +4.0% ·&nbsp;&nbsp;·&nbsp;&nbsp;
+      ◆ ORCL down 59% from ATH $346 → now $142 · IV elevated · Stargate/cloud rebound potential ·&nbsp;&nbsp;·&nbsp;&nbsp;
+      ◆ NVDA Q4 FY2026 EARNINGS TONIGHT — consensus $1.53 EPS / $65.7B Rev (+67% YoY) · Hold existing $200/$205 calls · Do NOT open new calls until Thu open ·&nbsp;&nbsp;·&nbsp;&nbsp;
+      ◆ UUUU EARNINGS FEB 27 — $23 calls are ITM at $24.31 · Roll $23→$25 Apr 17 post-earnings if price holds ·&nbsp;&nbsp;·&nbsp;&nbsp;
+      ◆ AMD +9.2% today on Meta AI deal — elevated IV, best CC entry window in months ·&nbsp;&nbsp;·&nbsp;&nbsp;
+      ◆ U₃O₈ spot $88/lb +30.7% YoY · nuclear renaissance intact · OKLO +1.3% · CCJ +4.0% ·&nbsp;&nbsp;·&nbsp;&nbsp;
+      ◆ ORCL down 59% from ATH $346 → now $142 · IV elevated · Stargate/cloud rebound potential
+    </div>
+  </div>
+</div>
+
+<!-- TICKER BAR -->
+<div class="ticker-wrap">
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<!-- PILLAR LEGEND -->
+<div class="pillar-strip">
+  <div class="pillar-badge">
+    <div class="pillar-dot" style="background:var(--p1)"></div>
+    <span class="pillar-name">SP100 Index</span>
+    <span class="pillar-count">8</span>
+  </div>
+  <div class="pillar-badge">
+    <div class="pillar-dot" style="background:var(--p2)"></div>
+    <span class="pillar-name">Global Moats</span>
+    <span class="pillar-count">8</span>
+  </div>
+  <div class="pillar-badge">
+    <div class="pillar-dot" style="background:var(--p3)"></div>
+    <span class="pillar-name">Critical Metals</span>
+    <span class="pillar-count">8</span>
+  </div>
+  <div class="pillar-badge">
+    <div class="pillar-dot" style="background:var(--p4)"></div>
+    <span class="pillar-name">Core Fin / Growth Semi</span>
+    <span class="pillar-count">11</span>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div class="summary-grid">
+  <div class="summary-card" style="color:var(--accent-sage)">
+    <span class="sc-label">Est. Monthly Premium</span>
+    <div class="sc-value">$2,810</div>
+    <div class="sc-sub">Mid-premium across screened positions</div>
+  </div>
+  <div class="summary-card" style="color:var(--accent-amber)">
+    <span class="sc-label">Tickers Screened</span>
+    <div class="sc-value">35</div>
+    <div class="sc-sub">Across 4 pillars · prices Feb 25, 2026</div>
+  </div>
+  <div class="summary-card" style="color:var(--accent-rust)">
+    <span class="sc-label">High IVR Alerts</span>
+    <div class="sc-value">8</div>
+    <div class="sc-sub">IVR ≥70 · maximum premium zone</div>
+  </div>
+  <div class="summary-card" style="color:var(--accent-slate)">
+    <span class="sc-label">Primary Expiry</span>
+    <div class="sc-value">Apr 17</div>
+    <div class="sc-sub">51 DTE · optimal theta decay</div>
+  </div>
+  <div class="summary-card" style="color:var(--ink-3)">
+    <span class="sc-label">Active Positions</span>
+    <div class="sc-value">3</div>
+    <div class="sc-sub">NVDA ×2 · UUUU ×2 — monitoring</div>
+  </div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <span class="controls-label">Filter</span>
+  <button class="filter-btn active" onclick="filterTable('all',this)">All Pillars</button>
+  <button class="filter-btn" onclick="filterTable('SP100',this)">SP100</button>
+  <button class="filter-btn" onclick="filterTable('Moats',this)">Moats</button>
+  <button class="filter-btn" onclick="filterTable('Metals',this)">Metals</button>
+  <button class="filter-btn" onclick="filterTable('FinSemi',this)">Fin/Semi</button>
+  <div class="filter-sep"></div>
+  <button class="filter-btn" onclick="filterIV('high',this)">High IVR ≥70</button>
+  <button class="filter-btn" onclick="filterIV('mid',this)">Mid IVR 40–70</button>
+  <button class="filter-btn" onclick="filterStarred(this)">★ Starred</button>
+  <div class="filter-sep"></div>
+  <input class="search-input" type="text" placeholder="Search ticker or name…" oninput="searchTable(this.value)">
+  <span style="margin-left:auto; font-family:'Crimson Pro',serif; font-style:italic; font-size:0.76rem; color:var(--ink-4);">Strikes 2–6% OTM · 40–55 DTE · Apr 17 primary cycle</span>
+</div>
+
+<!-- TABLE -->
+<div class="table-wrap">
+<table id="mainTable">
+<thead>
+<tr>
+  <th onclick="sortTable(0)">Ticker</th>
+  <th onclick="sortTable(1)">Price · Chg%</th>
+  <th onclick="sortTable(2)">IV%</th>
+  <th onclick="sortTable(3)">IVR</th>
+  <th>Suggested Strike · Expiry</th>
+  <th>Alt Strike · Expiry</th>
+  <th onclick="sortTable(6)">Prem Est.</th>
+  <th onclick="sortTable(7)">Ann. Yield</th>
+  <th>Conv.</th>
+  <th>★</th>
+  <th>Note</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<!-- ACTIVE POSITIONS -->
+<div class="section-head">
+  <div class="section-title">Active Positions</div>
+  <div class="section-badge">Open Covered Calls</div>
+  <div class="section-badge" id="activePosDate" style="margin-left:auto">Updated Feb 25, 2026</div>
+</div>
+<div class="pos-grid">
+  <div class="pos-card">
+    <div class="pos-ticker">
+      <span class="sym-dot" style="background:var(--p4); width:8px; height:8px;"></span>
+      NVDA
+      <span class="active-tag">ACTIVE</span>
+      <span class="earn-tag">EARNINGS TONIGHT</span>
+    </div>
+    <div class="pos-subtitle">NVIDIA Corporation · Core Fin/Semi Pillar</div>
+    <div class="pos-body">
+      <div class="pos-field">
+        <span class="pos-label">Contracts</span>
+        <span class="pos-val">2× $200 CC</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">Expiry</span>
+        <span class="pos-val">Mar 21, 2026</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">Current Price</span>
+        <span class="pos-val">$192.65</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">% to Strike</span>
+        <span class="pos-val pos-otm">+3.8% OTM ✓</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">DTE Remaining</span>
+        <span class="pos-val">24 days</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">Roll Trigger</span>
+        <span class="pos-val">Price > $198</span>
+      </div>
+    </div>
+    <div class="roll-alert">
+      <span class="live-dot"></span>
+      EARNINGS TONIGHT · Do not open new calls · If gap above $202 Thu AM: roll $200 → Apr $210 · If gap below $180: let decay
+    </div>
+  </div>
+
+  <div class="pos-card">
+    <div class="pos-ticker">
+      <span class="sym-dot" style="background:var(--p4); width:8px; height:8px;"></span>
+      NVDA
+      <span class="active-tag">ACTIVE</span>
+    </div>
+    <div class="pos-subtitle">NVIDIA Corporation · $205 strike tranche</div>
+    <div class="pos-body">
+      <div class="pos-field">
+        <span class="pos-label">Contracts</span>
+        <span class="pos-val">2× $205 CC</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">Expiry</span>
+        <span class="pos-val">Mar 21, 2026</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">Current Price</span>
+        <span class="pos-val">$192.65</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">% to Strike</span>
+        <span class="pos-val pos-otm">+6.4% OTM ✓</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">Defensive Roll If</span>
+        <span class="pos-val">Price > $202</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">Offensive Roll If</span>
+        <span class="pos-val">Price &lt; $178</span>
+      </div>
+    </div>
+    <div class="roll-alert" style="animation:none; opacity:0.65;">
+      CONTINGENCY · Reassess strikes by Mar 1 post-earnings · Target roll: Apr 17 $210–$215
+    </div>
+  </div>
+
+  <div class="pos-card" style="border-right:none">
+    <div class="pos-ticker">
+      <span class="sym-dot" style="background:var(--p3); width:8px; height:8px;"></span>
+      UUUU
+      <span class="active-tag">ACTIVE</span>
+      <span class="roll-tag">ROLL WATCH</span>
+    </div>
+    <div class="pos-subtitle">Energy Fuels Inc. · Critical Metals Pillar</div>
+    <div class="pos-body">
+      <div class="pos-field">
+        <span class="pos-label">Contracts</span>
+        <span class="pos-val">2× $23 CC</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">Expiry</span>
+        <span class="pos-val">Mar 20, 2026</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">Current Price</span>
+        <span class="pos-val">$24.31</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">% to Strike</span>
+        <span class="pos-val pos-itm">–5.4% ITM ⚠</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">Uncovered Shares</span>
+        <span class="pos-val">15 shares</span>
+      </div>
+      <div class="pos-field">
+        <span class="pos-label">Next Review</span>
+        <span class="pos-val">Mar 13, 2026</span>
+      </div>
+    </div>
+    <div class="roll-alert">
+      <span class="live-dot"></span>
+      UUUU EARNINGS FEB 27 · Monitor closely · Post-earnings: roll $23 → $25 Apr 17 if price sustains above $24
+    </div>
+  </div>
+</div>
+
+<!-- MARKET CONTEXT -->
+<div class="section-head">
+  <div class="section-title">Market Context</div>
+  <div class="section-badge">Feb 25, 2026</div>
+</div>
+<div class="ctx-grid">
+  <div class="ctx-panel">
+    <div class="ctx-title">Volatility</div>
+    <div class="ctx-row"><span class="ctx-k">VIX</span><span class="ctx-v">21.09</span></div>
+    <div class="ctx-row"><span class="ctx-k">30-day avg VIX</span><span class="ctx-v">18.4</span></div>
+    <div class="ctx-row"><span class="ctx-k">Regime</span><span class="ctx-v up">Elevated</span></div>
+    <div class="ctx-row"><span class="ctx-k">VVIX</span><span class="ctx-v">96.4</span></div>
+    <div class="ctx-note">Elevated VIX = fat premium. Sell 40–55 DTE, roll at 50% gain or 21 DTE. Avoid opening new calls into earnings events.</div>
+  </div>
+  <div class="ctx-panel">
+    <div class="ctx-title">Uranium / Nuclear</div>
+    <div class="ctx-row"><span class="ctx-k">U₃O₈ Spot</span><span class="ctx-v up">$88/lb</span></div>
+    <div class="ctx-row"><span class="ctx-k">1-month change</span><span class="ctx-v up">+6.2%</span></div>
+    <div class="ctx-row"><span class="ctx-k">Year-over-year</span><span class="ctx-v up">+30.7%</span></div>
+    <div class="ctx-row"><span class="ctx-k">DOE contracts</span><span class="ctx-v">$2.7B awarded</span></div>
+    <div class="ctx-note">Nuclear renaissance intact. US utilities contracting Western enrichers. UUUU + CCJ primary plays. LEU HALEU monopoly thesis strongest.</div>
+  </div>
+  <div class="ctx-panel">
+    <div class="ctx-title">Semiconductors / AI</div>
+    <div class="ctx-row"><span class="ctx-k">NVDA earnings</span><span class="ctx-v down">Tonight 4PM</span></div>
+    <div class="ctx-row"><span class="ctx-k">Consensus EPS</span><span class="ctx-v">$1.53 (+67%)</span></div>
+    <div class="ctx-row"><span class="ctx-k">AMD today</span><span class="ctx-v up">+9.2%</span></div>
+    <div class="ctx-row"><span class="ctx-k">TSM today</span><span class="ctx-v up">+4.3%</span></div>
+    <div class="ctx-note">AMD surges on Meta $100B AI deal. TSM 2nm on schedule. NVDA at maximum IV — post-earnings: reassess all semiconductor CC strikes.</div>
+  </div>
+  <div class="ctx-panel">
+    <div class="ctx-title">Macro / Rates</div>
+    <div class="ctx-row"><span class="ctx-k">Fed Funds</span><span class="ctx-v">4.25–4.50%</span></div>
+    <div class="ctx-row"><span class="ctx-k">S&P 500</span><span class="ctx-v up">6,847</span></div>
+    <div class="ctx-row"><span class="ctx-k">10Y Treasury</span><span class="ctx-v">4.48%</span></div>
+    <div class="ctx-row"><span class="ctx-k">2026 cuts priced</span><span class="ctx-v">1–2 cuts</span></div>
+    <div class="ctx-note">Higher-for-longer suppresses rate-sensitive names. Financials (GS, JPM) generating elevated option premium. CC income = yield floor supplement.</div>
+  </div>
+</div>
+
+<!-- FOOTNOTE -->
+<div class="footnote">
+  <div>
+    <div class="fn-text">COVERED CALL ENGINE · Issue 14 · <span id="lastUpdated">Prices via Yahoo Finance (live)</span> · Primary cycle: Apr 17 (51 DTE) · Secondary: Mar 21 (24 DTE)</div>
+    <div class="fn-text">Not financial advice. Strike estimates based on ~2–6% OTM with 40–55 DTE. Premiums are estimates — verify live chains before entering. IV data estimated from current market conditions.</div>
+  </div>
+  <div class="fn-actions">
+    <button class="fn-btn" onclick="exportCSV()">Export CSV</button>
+    <button class="fn-btn" onclick="window.print()">Print / PDF</button>
+    <button class="fn-btn" onclick="resetFilters()">Reset Filters</button>
+  </div>
+</div>
+
+<script>
+/* ── DATA: 35 tickers, prices as of Feb 24-25 close / pre-market ─────────── */
+const stocks = [
+  // ── SP100 INDEX ─────────────────────────────────────────────────────────
+  { sym:'AAPL',  name:'Apple Inc.',             pillar:'SP100',  price:272.39,  iv:28, ivr:42, ivrTier:'mid',
+    strike:282,    expiry:'Apr 17', dte:51, otmPct:3.5,   altStrike:280,   altExpiry:'Mar 21',
+    prem:3.80,  annYield:16.7,  conv:3,  note:'Post-earnings calm. Services + AI iPhone cycle in focus.',
+  },
+  { sym:'MSFT',  name:'Microsoft Corp.',        pillar:'SP100',  price:387.90,  iv:26, ivr:38, ivrTier:'low',
+    strike:400,    expiry:'Apr 17', dte:51, otmPct:3.1,   altStrike:395,   altExpiry:'May 16',
+    prem:5.10,  annYield:15.7,  conv:3,  note:'Azure AI accelerating. Low IVR — may skip or use longer DTE.',
+  },
+  { sym:'GOOGL', name:'Alphabet Inc.',          pillar:'SP100',  price:310.96,  iv:32, ivr:47, ivrTier:'mid',
+    strike:322,    expiry:'Apr 17', dte:51, otmPct:3.5,   altStrike:325,   altExpiry:'Apr 17',
+    prem:4.90,  annYield:18.9,  conv:4,  note:'Cloud + Gemini momentum. Q4 beat solid. Good mid-IV entry.',
+  },
+  { sym:'AMZN',  name:'Amazon.com Inc.',        pillar:'SP100',  price:208.54,  iv:35, ivr:53, ivrTier:'mid',
+    strike:216,    expiry:'Apr 17', dte:51, otmPct:3.6,   altStrike:220,   altExpiry:'May 16',
+    prem:3.70,  annYield:21.3,  conv:4,  note:'AWS #1. $200B capex dip creates entry window on pullback.',
+  },
+  { sym:'META',  name:'Meta Platforms',         pillar:'SP100',  price:639.20,  iv:34, ivr:48, ivrTier:'mid',
+    strike:661,    expiry:'Apr 17', dte:51, otmPct:3.4,   altStrike:655,   altExpiry:'Mar 21',
+    prem:11.50, annYield:21.6,  conv:4,  note:'$100B AI capex. Reels + Instagram flywheel. Solid mid-IV.',
+  },
+  { sym:'NVDA',  name:'NVIDIA Corporation',     pillar:'SP100',  price:192.65,  iv:72, ivr:78, ivrTier:'high',
+    strike:200,    expiry:'Mar 21', dte:24, otmPct:3.8,   altStrike:205,   altExpiry:'Mar 21',
+    prem:8.50,  annYield:64.7,  conv:5,  note:'EARNINGS TONIGHT. IV at maximum. Hold existing only. No new.',
+    isActive:true,
+  },
+  { sym:'TSLA',  name:'Tesla Inc.',             pillar:'SP100',  price:409.63,  iv:68, ivr:72, ivrTier:'high',
+    strike:425,    expiry:'Apr 17', dte:51, otmPct:3.7,   altStrike:420,   altExpiry:'Mar 21',
+    prem:14.80, annYield:43.3,  conv:3,  note:'High beta + political narrative volatility. Best for premium.',
+  },
+  { sym:'ORCL',  name:'Oracle Corporation',     pillar:'SP100',  price:142.00,  iv:55, ivr:74, ivrTier:'high',
+    strike:148,    expiry:'Apr 17', dte:51, otmPct:4.2,   altStrike:150,   altExpiry:'Apr 17',
+    prem:4.20,  annYield:35.4,  conv:3,  note:'–59% from ATH $346. Stargate + cloud rebound. High IV window.',
+  },
+
+  // ── GLOBAL MOATS ────────────────────────────────────────────────────────
+  { sym:'BRK-B', name:'Berkshire Hathaway B',   pillar:'Moats',  price:494.09,  iv:16, ivr:28, ivrTier:'low',
+    strike:510,    expiry:'Apr 17', dte:51, otmPct:3.2,   altStrike:510,   altExpiry:'Jun 20',
+    prem:4.80,  annYield:11.6,  conv:4,  note:'Low IV. Ultimate moat. Greg Abel era begins. Longer DTE needed.',
+  },
+  { sym:'V',     name:'Visa Inc.',              pillar:'Moats',  price:307.20,  iv:22, ivr:35, ivrTier:'low',
+    strike:318,    expiry:'Apr 17', dte:51, otmPct:3.5,   altStrike:315,   altExpiry:'Mar 21',
+    prem:3.40,  annYield:13.3,  conv:4,  note:'Mexico Prosa blocked. Core payments network unchanged.',
+  },
+  { sym:'MA',    name:'Mastercard Inc.',        pillar:'Moats',  price:542.10,  iv:21, ivr:32, ivrTier:'low',
+    strike:560,    expiry:'Apr 17', dte:51, otmPct:3.3,   altStrike:555,   altExpiry:'May 16',
+    prem:5.60,  annYield:12.4,  conv:4,  note:'Duopoly. Low IVR. Use Jun 20 for acceptable yield.',
+  },
+  { sym:'GS',    name:'Goldman Sachs Group',    pillar:'Moats',  price:906.96,  iv:38, ivr:65, ivrTier:'mid',
+    strike:940,    expiry:'Apr 17', dte:51, otmPct:3.6,   altStrike:935,   altExpiry:'Mar 21',
+    prem:18.00, annYield:23.8,  conv:4,  note:'ATH $984 Jan 15. M&A revival cycle intact. Mid-IV steady.',
+  },
+  { sym:'JPM',   name:'JPMorgan Chase',         pillar:'Moats',  price:297.69,  iv:29, ivr:44, ivrTier:'mid',
+    strike:308,    expiry:'Apr 17', dte:51, otmPct:3.5,   altStrike:310,   altExpiry:'Apr 17',
+    prem:4.40,  annYield:17.7,  conv:4,  note:'Dimon AI push. $19.8B tech budget. Mild short-term downtrend.',
+  },
+  { sym:'WFC',   name:'Wells Fargo & Co.',      pillar:'Moats',  price:82.99,   iv:33, ivr:55, ivrTier:'mid',
+    strike:86,     expiry:'Apr 17', dte:51, otmPct:3.6,   altStrike:87,    altExpiry:'Apr 17',
+    prem:1.60,  annYield:23.1,  conv:3,  note:'Asset cap lifting tailwind. Solid mid-IV income generator.',
+  },
+  { sym:'SPGI',  name:'S&P Global Inc.',        pillar:'Moats',  price:512.40,  iv:24, ivr:36, ivrTier:'low',
+    strike:530,    expiry:'Apr 17', dte:51, otmPct:3.4,   altStrike:525,   altExpiry:'May 16',
+    prem:6.10,  annYield:14.3,  conv:3,  note:'Data/ratings moat. Low IVR. Skip or use May 16.',
+  },
+  { sym:'COST',  name:'Costco Wholesale',       pillar:'Moats',  price:1010.50, iv:20, ivr:30, ivrTier:'low',
+    strike:1045,   expiry:'Apr 17', dte:51, otmPct:3.4,   altStrike:1040,  altExpiry:'Jun 20',
+    prem:11.80, annYield:14.0,  conv:3,  note:'Membership moat. Low IVR — favor longer DTE for yield.',
+  },
+
+  // ── CRITICAL METALS ─────────────────────────────────────────────────────
+  { sym:'UUUU',  name:'Energy Fuels Inc.',      pillar:'Metals', price:24.31,   iv:88, ivr:91, ivrTier:'high',
+    strike:25,     expiry:'Mar 20', dte:23, otmPct:2.8,   altStrike:26,    altExpiry:'Apr 17',
+    prem:1.15,  annYield:56.9,  conv:5,  note:'EARNINGS FEB 27. Calls ITM at $23. Roll $23→$25 Apr 17.',
+    isActive:true, rollAlert:true,
+  },
+  { sym:'CCJ',   name:'Cameco Corporation',     pillar:'Metals', price:128.31,  iv:52, ivr:68, ivrTier:'mid',
+    strike:133,    expiry:'Apr 17', dte:51, otmPct:3.7,   altStrike:135,   altExpiry:'Apr 17',
+    prem:3.80,  annYield:35.5,  conv:5,  note:'Best-in-class uranium. Fixed-price contracts reduce spot risk.',
+  },
+  { sym:'LEU',   name:'Centrus Energy Corp.',   pillar:'Metals', price:196.00,  iv:95, ivr:89, ivrTier:'high',
+    strike:205,    expiry:'Mar 21', dte:24, otmPct:4.6,   altStrike:210,   altExpiry:'Apr 17',
+    prem:10.50, annYield:64.4,  conv:5,  note:'HALEU monopoly. Post-earnings dip. Up 25% YTD. Top IV candidate.',
+  },
+  { sym:'URA',   name:'Global X Uranium ETF',   pillar:'Metals', price:37.50,   iv:48, ivr:62, ivrTier:'mid',
+    strike:39,     expiry:'Apr 17', dte:51, otmPct:4.0,   altStrike:38.50, altExpiry:'Mar 21',
+    prem:0.95,  annYield:30.5,  conv:4,  note:'Sector ETF. Diversified U mining. Lower single-name risk.',
+  },
+  { sym:'MP',    name:'MP Materials Corp.',     pillar:'Metals', price:24.80,   iv:75, ivr:80, ivrTier:'high',
+    strike:26,     expiry:'Apr 17', dte:51, otmPct:4.8,   altStrike:25.50, altExpiry:'Mar 21',
+    prem:1.20,  annYield:58.1,  conv:4,  note:'Only US rare earth mine. EV + defense supply chain critical.',
+  },
+  { sym:'NXE',   name:'NexGen Energy Ltd.',     pillar:'Metals', price:13.04,   iv:65, ivr:74, ivrTier:'high',
+    strike:13.50,  expiry:'Apr 17', dte:51, otmPct:3.5,   altStrike:14,    altExpiry:'Apr 17',
+    prem:0.55,  annYield:50.8,  conv:4,  note:'Athabasca Basin. Best undeveloped U project. High IV small cap.',
+  },
+  { sym:'DNN',   name:'Denison Mines Corp.',    pillar:'Metals', price:4.18,    iv:72, ivr:78, ivrTier:'high',
+    strike:4.50,   expiry:'Apr 17', dte:51, otmPct:7.7,   altStrike:4.50,  altExpiry:'Mar 21',
+    prem:0.22,  annYield:63.3,  conv:3,  note:'Wheeler River flagship. Small cap speculative. Extreme premium.',
+  },
+  { sym:'OKLO',  name:'Oklo Inc.',              pillar:'Metals', price:87.10,   iv:82, ivr:85, ivrTier:'high',
+    strike:91,     expiry:'Apr 17', dte:51, otmPct:4.5,   altStrike:90,    altExpiry:'Mar 21',
+    prem:5.80,  annYield:79.9,  conv:3,  note:'Nuclear microreactor. Sam Altman-backed. Speculative. Extreme IV.',
+  },
+
+  // ── CORE FIN / GROWTH SEMI ───────────────────────────────────────────────
+  { sym:'AMD',   name:'Advanced Micro Devices', pillar:'FinSemi',price:214.72,  iv:58, ivr:72, ivrTier:'high',
+    strike:223,    expiry:'Apr 17', dte:51, otmPct:3.9,   altStrike:225,   altExpiry:'Apr 17',
+    prem:7.10,  annYield:39.6,  conv:4,  note:'+9.2% today on Meta $100B AI deal. Best CC entry in months.',
+  },
+  { sym:'AVGO',  name:'Broadcom Inc.',          pillar:'FinSemi',price:327.00,  iv:42, ivr:56, ivrTier:'mid',
+    strike:340,    expiry:'Apr 17', dte:51, otmPct:3.9,   altStrike:338,   altExpiry:'Apr 17',
+    prem:7.20,  annYield:26.4,  conv:4,  note:'Custom AI ASIC + VMware integration. Steady mid-IV earner.',
+  },
+  { sym:'TSM',   name:'TSMC (ADR)',             pillar:'FinSemi',price:385.76,  iv:38, ivr:58, ivrTier:'mid',
+    strike:400,    expiry:'Apr 17', dte:51, otmPct:3.7,   altStrike:395,   altExpiry:'Mar 21',
+    prem:7.80,  annYield:24.3,  conv:5,  note:'+4.3% today. Arizona 2nm on schedule. Best call at round $400.',
+  },
+  { sym:'MRVL',  name:'Marvell Technology',     pillar:'FinSemi',price:78.80,   iv:55, ivr:70, ivrTier:'high',
+    strike:82,     expiry:'Apr 17', dte:51, otmPct:4.1,   altStrike:80,    altExpiry:'Mar 21',
+    prem:2.50,  annYield:38.1,  conv:4,  note:'Custom ASIC for AWS/Google. Breakout forming. High IV reward.',
+  },
+  { sym:'PLTR',  name:'Palantir Technologies',  pillar:'FinSemi',price:130.30,  iv:78, ivr:76, ivrTier:'high',
+    strike:136,    expiry:'Apr 17', dte:51, otmPct:4.4,   altStrike:135,   altExpiry:'Mar 21',
+    prem:6.80,  annYield:62.6,  conv:3,  note:'–38% from ATH $208. AIP + gov contracts. Extreme IV = premium.',
+  },
+  { sym:'SMH',   name:'VanEck Semi ETF',        pillar:'FinSemi',price:238.50,  iv:36, ivr:50, ivrTier:'mid',
+    strike:247,    expiry:'Apr 17', dte:51, otmPct:3.6,   altStrike:245,   altExpiry:'Mar 21',
+    prem:4.30,  annYield:21.6,  conv:3,  note:'Diversified semi ETF. Lower volatility than single names.',
+  },
+  { sym:'MU',    name:'Micron Technology',      pillar:'FinSemi',price:422.00,  iv:55, ivr:68, ivrTier:'mid',
+    strike:440,    expiry:'Apr 17', dte:51, otmPct:4.3,   altStrike:435,   altExpiry:'Mar 21',
+    prem:12.50, annYield:35.4,  conv:4,  note:'HBM + data center DRAM surge. AI memory cycle accelerating.',
+  },
+  { sym:'INTC',  name:'Intel Corporation',      pillar:'FinSemi',price:46.10,   iv:50, ivr:66, ivrTier:'mid',
+    strike:48,     expiry:'Apr 17', dte:51, otmPct:4.1,   altStrike:47,    altExpiry:'Mar 21',
+    prem:1.30,  annYield:33.9,  conv:2,  note:'Turnaround in progress. Elevated IV, high risk. Small position.',
+  },
+  { sym:'ARM',   name:'Arm Holdings plc',       pillar:'FinSemi',price:128.57,  iv:65, ivr:74, ivrTier:'high',
+    strike:134,    expiry:'Apr 17', dte:51, otmPct:4.2,   altStrike:132,   altExpiry:'Mar 21',
+    prem:5.60,  annYield:52.4,  conv:4,  note:'AI chip architecture royalties accelerating rapidly.',
+  },
+  { sym:'QCOM',  name:'QUALCOMM Inc.',          pillar:'FinSemi',price:145.35,  iv:40, ivr:55, ivrTier:'mid',
+    strike:151,    expiry:'Apr 17', dte:51, otmPct:3.9,   altStrike:150,   altExpiry:'Apr 17',
+    prem:3.40,  annYield:28.1,  conv:3,  note:'Snapdragon AI PC + auto. Steady mid-IV income generator.',
+  },
+];
+
+/* ── Color maps ─────────────────────────────────────────────────────────── */
+const pillarColor = { SP100:'var(--p1)', Moats:'var(--p2)', Metals:'var(--p3)', FinSemi:'var(--p4)' };
+
+function ivColor(iv) {
+  return iv >= 65 ? 'var(--high-iv)' : iv >= 40 ? 'var(--mid-iv)' : 'var(--low-iv)';
+}
+
+function ivrBadgeHTML(tier, val) {
+  const cls = tier === 'high' ? 'ivr-high' : tier === 'mid' ? 'ivr-mid' : 'ivr-low';
+  return `<span class="ivr-badge ${cls}">${val}</span>`;
+}
+
+function convDotsHTML(n) {
+  let h = '<div class="conv-dots">';
+  for (let i = 1; i <= 5; i++) h += `<div class="c-dot ${i<=n?'filled':'empty'}"></div>`;
+  return h + '</div>';
+}
+
+function dteLabelFromExpiry(exp) {
+  if (exp === 'Mar 20' || exp === 'Mar 21') return '24 DTE';
+  if (exp === 'Apr 17') return '51 DTE';
+  if (exp === 'May 16') return '80 DTE';
+  if (exp === 'Jun 20') return '115 DTE';
+  return 'DTE';
+}
+
+function strikeCellHTML(s) {
+  const otmStr = `+${s.otmPct.toFixed(1)}%`;
+  const dteLabel = dteLabelFromExpiry(s.expiry);
+  const tags = (s.isActive ? `<span class="active-tag">ACTIVE</span>` : '') +
+               (s.rollAlert ? `<span class="roll-tag">ROLL</span>` : '');
+  return `<div class="strike-rec">
+    <div class="strike-primary">
+      <span class="strike-price-tag">$${Number(s.strike).toFixed(2)}</span>
+      <span class="strike-exp">${s.expiry}</span>
+      <span class="strike-otm">${otmStr} OTM</span>
+      ${tags}
+    </div>
+    <div>
+      <span class="strike-dte">${dteLabel} · theta decay window</span>
+    </div>
+  </div>`;
+}
+
+function altCellHTML(s) {
+  return `<div class="strike-alt"><span>$${Number(s.altStrike).toFixed(2)}</span><span style="opacity:0.6">${s.altExpiry}</span></div>`;
+}
+
+/* ── Live Data Layer ─────────────────────────────────────────────────────── */
+
+const CORS_PROXY = 'https://corsproxy.io/?url=';
+const TICKER_SYMS = [
+  'NVDA','AMD','AVGO','TSM','AAPL','MSFT','GOOGL','AMZN','META','TSLA',
+  'GS','JPM','V','WFC','BRK-B','UUUU','CCJ','LEU','URA','PLTR',
+  'MU','ARM','MRVL','ORCL','OKLO','SPGI','MA','COST','MP','NXE','DNN',
+  'INTC','QCOM','BX','MSTR'
+];
+
+// All 35 table tickers — used for batched fetch
+const ALL_SYMS = [...new Set(stocks.map(s => s.sym))];
+
+let liveData = {}; // sym → { price, changePercent, prevClose }
+let lastFetched = null;
+let isFetching = false;
+
+/* ── Status bar injection ──────────────────────────────────────────────── */
+function injectStatusBar() {
+  const bar = document.createElement('div');
+  bar.id = 'liveStatusBar';
+  bar.style.cssText = `
+    display:flex; align-items:center; gap:12px; padding:6px 24px;
+    background:var(--paper-2); border-bottom:1px solid var(--rule-light);
+    font-family:'JetBrains Mono',monospace; font-size:0.68rem; color:var(--ink-4);
+  `;
+  bar.innerHTML = `
+    <span id="livePulse" style="width:6px;height:6px;border-radius:50%;background:var(--ink-4);display:inline-block;flex-shrink:0;"></span>
+    <span id="liveStatusText">Initializing live feed…</span>
+    <span style="margin-left:auto; display:flex; align-items:center; gap:8px;">
+      <span id="liveLastUpdated" style="opacity:0.6;"></span>
+      <button id="refreshBtn" onclick="fetchLivePrices(true)" style="
+        background:none; border:1px solid var(--rule); color:var(--ink-3);
+        font-family:'JetBrains Mono',monospace; font-size:0.65rem; padding:2px 8px;
+        cursor:pointer; border-radius:2px; transition:all 0.2s;
+      " onmouseover="this.style.borderColor='var(--ink-3)'" onmouseout="this.style.borderColor='var(--rule)'">
+        ↺ Refresh
+      </button>
+    </span>
+  `;
+  // Insert after ticker tape
+  const tape = document.querySelector('.ticker-tape');
+  if (tape && tape.nextSibling) {
+    tape.parentNode.insertBefore(bar, tape.nextSibling);
+  } else {
+    document.body.prepend(bar);
+  }
+}
+
+function setStatus(msg, state = 'idle') {
+  const pulse = document.getElementById('livePulse');
+  const text  = document.getElementById('liveStatusText');
+  const btn   = document.getElementById('refreshBtn');
+  if (!pulse || !text) return;
+
+  const colors = { idle:'var(--ink-4)', loading:'var(--accent-amber)', live:'var(--accent-sage)', error:'var(--accent-rust)' };
+  pulse.style.background = colors[state] || colors.idle;
+  if (state === 'loading') {
+    pulse.style.animation = 'livePulseAnim 0.8s ease-in-out infinite';
+  } else {
+    pulse.style.animation = state === 'live' ? 'livePulseAnim 2.5s ease-in-out infinite' : 'none';
+  }
+  text.textContent = msg;
+  if (btn) btn.disabled = state === 'loading';
+}
+
+function setLastUpdated() {
+  const el = document.getElementById('liveLastUpdated');
+  const dateEl = document.getElementById('activePosDate');
+  if (!el) return;
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const dateStr = now.toLocaleDateString([], {month:'short', day:'numeric', year:'numeric'});
+  el.textContent = `Updated ${timeStr}`;
+  if (dateEl) dateEl.textContent = `Live · ${dateStr} ${timeStr}`;
+  lastFetched = now;
+}
+
+/* ── Inject pulse keyframes ─────────────────────────────────────────────── */
+const styleEl = document.createElement('style');
+styleEl.textContent = `
+  @keyframes livePulseAnim {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.4; transform:scale(0.7); }
+  }
+  .price-updated {
+    animation: priceFlash 1.2s ease-out forwards;
+  }
+  @keyframes priceFlash {
+    0% { background: rgba(180, 140, 12, 0.25); }
+    100% { background: transparent; }
+  }
+`;
+document.head.appendChild(styleEl);
+
+/* ── Main fetch ─────────────────────────────────────────────────────────── */
+async function fetchLivePrices(manual = false) {
+  if (isFetching) return;
+  isFetching = true;
+  setStatus('Fetching live quotes from Yahoo Finance…', 'loading');
+  const btn = document.getElementById('refreshBtn');
+  if (btn) btn.textContent = '↺ Fetching…';
+
+  const syms = ALL_SYMS.join(',');
+  const yahooUrl = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${syms}&fields=regularMarketPrice,regularMarketChangePercent,regularMarketPreviousClose,shortName`;
+  const proxied  = CORS_PROXY + encodeURIComponent(yahooUrl);
+
+  try {
+    const res = await fetch(proxied, {
+      headers: { 'Accept': 'application/json' }
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const quotes = json?.quoteResponse?.result || [];
+
+    if (!quotes.length) throw new Error('No quote data returned');
+
+    quotes.forEach(q => {
+      liveData[q.symbol] = {
+        price:         q.regularMarketPrice,
+        changePercent: q.regularMarketChangePercent,
+        prevClose:     q.regularMarketPreviousClose,
+        shortName:     q.shortName || q.symbol,
+      };
+    });
+
+    // Update stocks array with live prices
+    let updatedCount = 0;
+    stocks.forEach(s => {
+      const d = liveData[s.sym];
+      if (!d) return;
+      const oldPrice = s.price;
+      s.price   = d.price;
+      s.chgPct  = d.changePercent ?? 0;
+      // Recalculate OTM% based on new price
+      s.otmPct = parseFloat((((s.strike - s.price) / s.price) * 100).toFixed(1));
+      if (Math.abs(oldPrice - d.price) > 0.01) updatedCount++;
+    });
+
+    // Re-render table with live prices
+    renderRows(stocks);
+    applyFilters();
+
+    // Update ticker tape with live data
+    buildTickerLive();
+
+    // Update header price label
+    updateTableHeader();
+
+    setStatus(`Live — ${updatedCount} prices updated · Yahoo Finance`, 'live');
+    setLastUpdated();
+
+    if (manual) {
+      flashTableRows();
+    }
+
+  } catch (err) {
+    console.warn('Live fetch failed:', err.message);
+    setStatus(`Feed unavailable — showing cached data · ${err.message}`, 'error');
+    // Fall back to static ticker
+    buildTickerStatic();
+  } finally {
+    isFetching = false;
+    if (btn) btn.textContent = '↺ Refresh';
+  }
+}
+
+/* ── Ticker tape — live ─────────────────────────────────────────────────── */
+function buildTickerLive() {
+  const tapeSyms = ['NVDA','AMD','AVGO','TSM','AAPL','MSFT','GOOGL','AMZN','META','TSLA',
+    'GS','JPM','V','WFC','BRK-B','UUUU','CCJ','LEU','URA','PLTR',
+    'MU','ARM','MRVL','ORCL','OKLO'];
+  const track = document.getElementById('tickerTrack');
+  let html = '';
+  tapeSyms.forEach(sym => {
+    const d = liveData[sym];
+    if (!d) return;
+    const chg  = d.changePercent || 0;
+    const sign = chg >= 0 ? '+' : '';
+    const cls  = chg >= 0 ? 'tick-up' : 'tick-dn';
+    html += `<div class="tick-item"><span class="tick-sym">${sym}</span><span class="tick-price">$${d.price.toFixed(2)}</span><span class="${cls}">${sign}${chg.toFixed(2)}%</span></div>`;
+  });
+  if (html) track.innerHTML = html + html;
+}
+
+/* ── Ticker tape — static fallback ─────────────────────────────────────── */
+function buildTickerStatic() {
+  const seed = [
+    ['NVDA',192.65,1.07], ['AMD',214.72,9.22], ['AVGO',327.00,-1.70], ['TSM',385.76,4.25],
+    ['AAPL',272.39,2.28], ['MSFT',387.90,0.89], ['GOOGL',310.96,0.17], ['AMZN',208.54,1.59],
+    ['META',639.20,0.31], ['TSLA',409.63,2.50], ['GS',906.96,-0.82], ['JPM',297.69,-0.78],
+    ['V',307.20,-4.20], ['WFC',82.99,-2.57], ['BRK-B',494.09,0.00], ['UUUU',24.31,2.31],
+    ['CCJ',128.31,3.97], ['LEU',196.00,0.44], ['URA',37.50,1.85], ['PLTR',130.30,0.55],
+    ['MU',422.00,0.71], ['ARM',128.57,3.87], ['MRVL',78.80,1.30], ['ORCL',142.00,-4.60],
+    ['OKLO',87.10,1.28],
+  ];
+  const track = document.getElementById('tickerTrack');
+  let html = '';
+  seed.forEach(([sym, price, chg]) => {
+    const sign = chg >= 0 ? '+' : '';
+    const cls = chg >= 0 ? 'tick-up' : 'tick-dn';
+    html += `<div class="tick-item"><span class="tick-sym">${sym}</span><span class="tick-price">$${price}</span><span class="${cls}">${sign}${chg.toFixed(2)}%</span></div>`;
+  });
+  track.innerHTML = html + html;
+}
+
+/* ── Update column header to say "Live Price" ───────────────────────────── */
+function updateTableHeader() {
+  const th = document.querySelectorAll('#mainTable thead th')[1];
+  if (th) th.textContent = 'Live Price';
+}
+
+/* ── Flash rows on manual refresh ──────────────────────────────────────── */
+function flashTableRows() {
+  document.querySelectorAll('#tableBody tr:not(.row-hidden)').forEach((r, i) => {
+    setTimeout(() => {
+      r.classList.remove('price-updated');
+      void r.offsetWidth; // force reflow
+      r.classList.add('price-updated');
+    }, i * 18);
+  });
+}
+
+/* ── Auto-refresh every 60s ─────────────────────────────────────────────── */
+function startAutoRefresh() {
+  setInterval(() => {
+    if (!document.hidden) fetchLivePrices(false);
+  }, 60000);
+}
+
+/* ── Boot sequence ──────────────────────────────────────────────────────── */
+injectStatusBar();
+buildTickerStatic(); // show static immediately while fetch is in flight
+// fetchLivePrices + startAutoRefresh are called below after renderRows
+
+/* ── Render rows ────────────────────────────────────────────────────────── */
+const starred = new Set();
+
+function renderRows(data) {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  data.forEach((s) => {
+    const row = document.createElement('tr');
+    row.dataset.sym     = s.sym;
+    row.dataset.pillar  = s.pillar;
+    row.dataset.ivrtier = s.ivrTier;
+    row.dataset.starred = starred.has(s.sym) ? '1' : '0';
+    if (s.isActive) row.classList.add('active-pos');
+
+    const pc    = pillarColor[s.pillar];
+    const ivW   = Math.min(s.iv, 100);
+    const isSt  = starred.has(s.sym);
+
+    row.innerHTML = `
+      <td>
+        <div class="sym-cell">
+          <div class="sym-dot" style="background:${pc}"></div>
+          <div>
+            <span class="sym-name">${s.sym}</span>
+            <span class="sym-full">${s.name}</span>
+          </div>
+        </div>
+      </td>
+      <td class="price-cell">
+        $${s.price.toFixed(2)}
+        ${s.chgPct != null && s.chgPct !== 0
+          ? `<span class="price-chg ${s.chgPct >= 0 ? 'chg-up' : 'chg-dn'}">${s.chgPct >= 0 ? '+' : ''}${s.chgPct.toFixed(2)}%</span>`
+          : ''}
+      </td>
+      <td>
+        <div class="iv-wrap">
+          <div class="iv-bar-bg">
+            <div class="iv-bar-fill" style="width:${ivW}%; background:${ivColor(s.iv)}"></div>
+          </div>
+          <span class="iv-val">${s.iv}%</span>
+        </div>
+      </td>
+      <td>${ivrBadgeHTML(s.ivrTier, s.ivr)}</td>
+      <td>${strikeCellHTML(s)}</td>
+      <td>${altCellHTML(s)}</td>
+      <td class="prem-cell">$${s.prem.toFixed(2)}</td>
+      <td class="yield-cell">${s.annYield.toFixed(1)}%</td>
+      <td>${convDotsHTML(s.conv)}</td>
+      <td><button class="star-btn ${isSt?'starred':''}" onclick="toggleStar('${s.sym}',this)">★</button></td>
+      <td class="note-cell" title="${s.note}">${s.note}</td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+// Initial render with hardcoded data (shown immediately)
+renderRows(stocks);
+
+// ── Boot: fetch live prices on page load ──────────────────────────────── */
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => { fetchLivePrices(false); startAutoRefresh(); });
+} else {
+  fetchLivePrices(false);
+  startAutoRefresh();
+}
+let curFilter = 'all', curIV = null, showStars = false, curSearch = '';
+
+function applyFilters() {
+  document.querySelectorAll('#tableBody tr').forEach(r => {
+    const p  = r.dataset.pillar;
+    const iv = r.dataset.ivrtier;
+    const st = r.dataset.starred === '1';
+    const s  = r.dataset.sym?.toLowerCase() || '';
+    const n  = (r.querySelector('.sym-full')?.textContent||'').toLowerCase();
+    let ok = true;
+    if (curFilter !== 'all' && p !== curFilter) ok = false;
+    if (curIV && iv !== curIV) ok = false;
+    if (showStars && !st) ok = false;
+    if (curSearch && !s.includes(curSearch) && !n.includes(curSearch)) ok = false;
+    r.classList.toggle('row-hidden', !ok);
+  });
+}
+
+function filterTable(p, btn) {
+  curFilter = p; curIV = null; showStars = false;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function filterIV(tier, btn) {
+  curFilter = 'all'; showStars = false;
+  curIV = curIV === tier ? null : tier;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if (curIV) btn.classList.add('active');
+  applyFilters();
+}
+
+function filterStarred(btn) {
+  showStars = !showStars;
+  curFilter = 'all'; curIV = null;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if (showStars) btn.classList.add('active');
+  applyFilters();
+}
+
+function searchTable(val) {
+  curSearch = val.toLowerCase().trim();
+  applyFilters();
+}
+
+function resetFilters() {
+  curFilter = 'all'; curIV = null; showStars = false; curSearch = '';
+  document.querySelector('.search-input').value = '';
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.filter-btn').classList.add('active');
+  applyFilters();
+}
+
+/* ── Sort ───────────────────────────────────────────────────────────────── */
+const sortDir = {};
+function sortTable(col) {
+  const dir = sortDir[col] === 'asc' ? 'desc' : 'asc';
+  sortDir[col] = dir;
+  const tb = document.getElementById('tableBody');
+  const rows = [...tb.querySelectorAll('tr')];
+  rows.sort((a, b) => {
+    const va = a.cells[col]?.textContent?.trim() || '';
+    const vb = b.cells[col]?.textContent?.trim() || '';
+    const na = parseFloat(va.replace(/[^0-9.\-]/g,''));
+    const nb = parseFloat(vb.replace(/[^0-9.\-]/g,''));
+    if (!isNaN(na) && !isNaN(nb)) return dir==='asc' ? na-nb : nb-na;
+    return dir==='asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+  });
+  rows.forEach(r => tb.appendChild(r));
+  document.querySelectorAll('thead th').forEach(th => th.classList.remove('sorted'));
+  document.querySelectorAll('thead th')[col]?.classList.add('sorted');
+}
+
+/* ── Star ───────────────────────────────────────────────────────────────── */
+function toggleStar(sym, btn) {
+  starred.has(sym) ? starred.delete(sym) : starred.add(sym);
+  btn.classList.toggle('starred', starred.has(sym));
+  btn.closest('tr').dataset.starred = starred.has(sym) ? '1' : '0';
+  if (showStars) applyFilters();
+}
+
+/* ── CSV Export ─────────────────────────────────────────────────────────── */
+function exportCSV() {
+  const hdr = ['Ticker','Name','Pillar','Price','Chg%','IV%','IVR','Tier','Strike','Expiry','OTM%','AltStrike','AltExpiry','PremEst','AnnYield%','Conv','Note'];
+  const rows = stocks.map(s => [s.sym,`"${s.name}"`,s.pillar,(s.priceLive??s.price).toFixed(2),(s.chgPct??0).toFixed(2),s.iv,s.ivr,s.ivrTier,s.strike,s.expiry,s.otmPct,s.altStrike,s.altExpiry,s.prem,s.annYield,s.conv,`"${s.note}"`]);
+  const csv = [hdr, ...rows].map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'covered-call-engine-live.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
